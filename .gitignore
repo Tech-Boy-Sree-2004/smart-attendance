@@ -1,0 +1,14 @@
+dataset/*
+!dataset/.gitkeep
+
+trainer/*
+!trainer/.gitkeep
+
+__pycache__/
+*.pyc
+
+config.py
+.env
+
+venv/
+.venv/
