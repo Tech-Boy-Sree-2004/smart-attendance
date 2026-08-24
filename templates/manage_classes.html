@@ -1,19 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Manage Classes{% endblock %}
+{% block title %}Manage Classes & Sections | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 2</div>
-        <h1>Classes and Sections</h1>
-        <p>Create the class that contains the group of students.</p>
+        <div class="eyebrow"><i class="fa-solid fa-users-rectangle"></i> ADMIN · STEP 2</div>
+        <h1>Classes & Academic Sections</h1>
+        <p>Organize academic cohorts, degree programmes, and cohort sections.</p>
     </div>
 </div>
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Add Class</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-plus"></i> Add Class Section</h2>
+            </div>
+        </div>
         <form method="post" class="admin-form">
-            <label>Department</label>
+            <label><i class="fa-solid fa-building-columns"></i> Department</label>
             <select name="department_id" required>
                 <option value="">Select department</option>
                 {% for item in departments %}
@@ -23,29 +28,34 @@
                 {% endfor %}
             </select>
 
-            <label>Programme / Class Name</label>
-            <input name="class_name" placeholder="B.Tech CSE" required>
+            <label><i class="fa-solid fa-graduation-cap"></i> Degree Programme</label>
+            <input name="class_name" placeholder="e.g. B.Tech CSE" required>
 
-            <label>Year</label>
-            <input name="year_label" placeholder="III Year" required>
+            <label><i class="fa-solid fa-calendar-check"></i> Academic Year</label>
+            <input name="year_label" placeholder="e.g. III Year" required>
 
-            <label>Section</label>
-            <input name="section" placeholder="A" required>
+            <label><i class="fa-solid fa-layer-group"></i> Section</label>
+            <input name="section" placeholder="e.g. A" required>
 
             <button class="button primary full" type="submit">
-                Add Class
+                <i class="fa-solid fa-circle-plus"></i> Add Class
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Existing Classes</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-list"></i> Configured Classes</h2>
+                <p>All active student cohorts registered in the system.</p>
+            </div>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th>Department</th>
-                        <th>Class</th>
+                        <th>Programme / Class</th>
                         <th>Year</th>
                         <th>Section</th>
                         <th>Students</th>
@@ -54,14 +64,14 @@
                 <tbody>
                     {% for item in classes %}
                     <tr>
-                        <td>{{ item.department_code }}</td>
+                        <td><strong>{{ item.department_code }}</strong></td>
                         <td>{{ item.class_name }}</td>
                         <td>{{ item.year_label }}</td>
-                        <td>{{ item.section }}</td>
-                        <td>{{ item.student_count }}</td>
+                        <td><span class="pill">Section {{ item.section }}</span></td>
+                        <td><span class="pill">{{ item.student_count }} students</span></td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="5">No classes added yet.</td></tr>
+                    <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">No classes added yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

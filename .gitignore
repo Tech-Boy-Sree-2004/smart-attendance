@@ -6,9 +6,6 @@ trainer/*
 
 __pycache__/
 *.pyc
-
-config.py
 .env
-
 venv/
 .venv/

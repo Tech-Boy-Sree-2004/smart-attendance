@@ -1,73 +1,77 @@
 {% extends 'base.html' %}
 
 {% block title %}
-Login | VisionAttend
+Sign In | VisionAttend University Portal
 {% endblock %}
 
 {% block content %}
 <section class="login-card">
     <div class="login-info">
-        <p class="eyebrow">SMART ATTENDANCE MANAGEMENT SYSTEM</p>
+        <div>
+            <div class="eyebrow">
+                <i class="fa-solid fa-shield-halved"></i> Biometric Attendance System
+            </div>
 
-        <h1>University-Wide Smart Attendance</h1>
+            <h1>University-Wide Smart Attendance</h1>
 
-        <p>
-            Accurate face-recognition attendance for every class,
-            subject, teacher and university slot.
-        </p>
+            <p>
+                Real-time AI face recognition attendance tailored for every academic department,
+                subject, teacher, and university slot.
+            </p>
 
-        <div class="slots">
-            <span>A</span>
-            <span>B</span>
-            <span>C</span>
-            <span>D</span>
+            <div class="slots">
+                <span title="Slot A - Morning Slot">A</span>
+                <span title="Slot B - Mid-Morning Slot">B</span>
+                <span title="Slot C - Afternoon Slot">C</span>
+                <span title="Slot D - Evening Slot">D</span>
+            </div>
         </div>
 
         <div class="login-features">
-            <p>Face Recognition Attendance</p>
-            <p>Teacher Permission with Reason</p>
-            <p>Draft Review and Final Submission</p>
-            <p>Subject-Wise Attendance Percentage</p>
+            <p><i class="fa-solid fa-face-smile"></i> Live Face Recognition</p>
+            <p><i class="fa-solid fa-user-check"></i> Teacher Permission System</p>
+            <p><i class="fa-solid fa-file-signature"></i> Draft & Final Submission</p>
+            <p><i class="fa-solid fa-chart-pie"></i> Subject Analytics & Reports</p>
         </div>
     </div>
 
     <form method="post" class="login-form">
-        <div class="login-logo">VA</div>
+        <div class="login-logo">
+            <i class="fa-solid fa-camera-viewfinder"></i>
+        </div>
 
         <h2>Welcome Back</h2>
 
         <p class="login-subtitle">
-            Sign in using your university account
+            Sign in to access your university attendance portal
         </p>
 
-        <label for="username">Username</label>
-
+        <label for="username"><i class="fa-regular fa-user"></i> Username</label>
         <input
             type="text"
             id="username"
             name="username"
-            placeholder="Enter your username"
+            placeholder="e.g. admin or faculty ID"
             autocomplete="username"
             required
         >
 
-        <label for="password">Password</label>
-
+        <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
         <input
             type="password"
             id="password"
             name="password"
-            placeholder="Enter your password"
+            placeholder="••••••••"
             autocomplete="current-password"
             required
         >
 
         <button class="button primary full" type="submit">
-            Sign In
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Portal
         </button>
 
         <div class="secure-message">
-            Authorized university users only
+            <i class="fa-solid fa-lock"></i> Authorized university personnel & students only
         </div>
     </form>
 </section>

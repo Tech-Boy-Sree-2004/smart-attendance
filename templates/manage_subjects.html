@@ -1,19 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Manage Subjects{% endblock %}
+{% block title %}Manage Subjects | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 3</div>
-        <h1>Subjects</h1>
-        <p>Add every subject once using its official subject code.</p>
+        <div class="eyebrow"><i class="fa-solid fa-book-open"></i> ADMIN · STEP 3</div>
+        <h1>Curriculum Subjects</h1>
+        <p>Register subjects using their official academic catalog codes and names.</p>
     </div>
 </div>
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Add Subject</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-plus"></i> Add Subject</h2>
+            </div>
+        </div>
         <form method="post" class="admin-form">
-            <label>Department</label>
+            <label><i class="fa-solid fa-building-columns"></i> Department</label>
             <select name="department_id" required>
                 <option value="">Select department</option>
                 {% for item in departments %}
@@ -23,28 +28,33 @@
                 {% endfor %}
             </select>
 
-            <label>Subject Code</label>
-            <input name="subject_code" placeholder="ITA0510" required>
+            <label><i class="fa-solid fa-barcode"></i> Subject Code</label>
+            <input name="subject_code" placeholder="e.g. CS3501" required>
 
-            <label>Subject Name</label>
-            <input name="subject_name" placeholder="Computer Vision" required>
+            <label><i class="fa-solid fa-book"></i> Subject Name</label>
+            <input name="subject_name" placeholder="e.g. Artificial Intelligence" required>
 
             <button class="button primary full" type="submit">
-                Add Subject
+                <i class="fa-solid fa-circle-plus"></i> Add Subject
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Existing Subjects</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-list"></i> Academic Catalog</h2>
+                <p>All registered curriculum subjects available for semester allocation.</p>
+            </div>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Code</th>
-                        <th>Subject</th>
+                        <th>Subject Code</th>
+                        <th>Subject Title</th>
                         <th>Department</th>
-                        <th>Course Assignments</th>
+                        <th>Course Allocations</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -53,10 +63,10 @@
                         <td><strong>{{ item.subject_code }}</strong></td>
                         <td>{{ item.subject_name }}</td>
                         <td>{{ item.department_code }}</td>
-                        <td>{{ item.offering_count }}</td>
+                        <td><span class="pill">{{ item.offering_count }} courses</span></td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="4">No subjects added yet.</td></tr>
+                    <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">No curriculum subjects added yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

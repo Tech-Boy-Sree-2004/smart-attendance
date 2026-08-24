@@ -1,38 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Master Slot Timetable{% endblock %}
+{% block title %}Master Slot Timetable | VisionAttend{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 8</div>
-        <h1>Master Slot Timetable</h1>
+        <div class="eyebrow"><i class="fa-solid fa-calendar-days"></i> ADMIN · STEP 8</div>
+        <h1>Master Slot Timetable & Scheduler</h1>
         <p>
-            Set Slot A, B, C and D timings once.
-            Every course assigned to that slot receives the same weekly timing automatically.
+            Configure timing for University Slots (A, B, C, D). All assigned courses inherit weekly timings automatically.
         </p>
     </div>
 
     <form method="post" action="{{ url_for('sync_master_timetable') }}">
         <button class="button secondary" type="submit">
-            Synchronize All Courses
+            <i class="fa-solid fa-arrows-rotate"></i> Synchronize All Courses
         </button>
     </form>
 </div>
 
 <section class="notice">
-    <strong>How it works:</strong>
-    Add a weekly timing for a slot once. For example, when Slot B is
-    Tuesday 6:00 PM–7:00 PM, every active Slot B course receives that
-    timetable row automatically. Each course keeps its own teacher,
-    class, students and room.
+    <i class="fa-solid fa-lightbulb"></i>
+    <strong>Automated Scheduling:</strong> Set slot timings once per weekday. For example, configuring Slot B for Tuesday 10:00 AM–11:00 AM automatically propagates to all active courses assigned to Slot B across all departments.
 </section>
 
 <section class="panel">
-    <h2>Add Master Slot Timing</h2>
+    <div class="panel-heading">
+        <div>
+            <h2><i class="fa-solid fa-plus"></i> Add Master Slot Timing</h2>
+            <p>Define a weekly recurring schedule for any university slot.</p>
+        </div>
+    </div>
 
     <form method="post" class="admin-form form-grid">
         <div>
-            <label>Slot</label>
+            <label><i class="fa-solid fa-tag"></i> Slot</label>
             <select name="slot_id" required>
                 <option value="">Select slot</option>
                 {% for item in slots %}
@@ -42,7 +43,7 @@
         </div>
 
         <div>
-            <label>Day</label>
+            <label><i class="fa-regular fa-calendar"></i> Weekday</label>
             <select name="day_of_week" required>
                 {% for day in DAY_NAMES %}
                 <option value="{{ loop.index0 }}">{{ day }}</option>
@@ -51,17 +52,17 @@
         </div>
 
         <div>
-            <label>Start Time</label>
+            <label><i class="fa-regular fa-clock"></i> Start Time</label>
             <input type="time" name="start_time" required>
         </div>
 
         <div>
-            <label>End Time</label>
+            <label><i class="fa-regular fa-clock"></i> End Time</label>
             <input type="time" name="end_time" required>
         </div>
 
         <button class="button primary" type="submit">
-            Add Master Timing
+            <i class="fa-solid fa-calendar-plus"></i> Add Master Timing
         </button>
     </form>
 </section>
@@ -69,59 +70,46 @@
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>Weekly Slot View</h2>
-            <p>All master timings arranged by weekday.</p>
+            <h2><i class="fa-solid fa-calendar-week"></i> Weekly Master Slot Board</h2>
+            <p>Overview of active slot schedules categorized by day of the week.</p>
         </div>
     </div>
 
     <div class="week-board">
         {% for day in DAY_NAMES %}
         <div class="day-column">
-            <h3>{{ day }}</h3>
+            <h3><i class="fa-regular fa-calendar-check"></i> {{ day }}</h3>
 
             {% for item in weekly[loop.index0] %}
             <article class="master-slot-card slot-border-{{ item.slot_code|lower }}">
-                <div class="row">
+                <div class="row" style="display: flex; justify-content: space-between; align-items: center;">
                     <strong>{{ item.slot_name }}</strong>
                     <span class="pill">
-                        {{ item.start_time }}–{{ item.end_time }}
+                        <i class="fa-regular fa-clock"></i> {{ item.start_time }}–{{ item.end_time }}
                     </span>
                 </div>
 
                 <small>
-                    Courses: {{ item.course_count }} ·
-                    Applied: {{ item.applied_count }}
+                    <i class="fa-solid fa-layer-group"></i> Courses: {{ item.course_count }} · Applied: {{ item.applied_count }}
                 </small>
 
                 <div class="master-actions">
-                    <a
-                        class="button secondary small"
-                        href="{{ url_for(
-                            'edit_slot_schedule',
-                            schedule_id=item.id
-                        ) }}"
-                    >
-                        Edit
+                    <a class="button secondary small"
+                       href="{{ url_for('edit_slot_schedule', schedule_id=item.id) }}">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit
                     </a>
 
-                    <form
-                        method="post"
-                        action="{{ url_for(
-                            'delete_slot_schedule',
-                            schedule_id=item.id
-                        ) }}"
-                        onsubmit="return confirm(
-                            'Delete this master slot timing? Attendance history will be preserved.'
-                        );"
-                    >
+                    <form method="post"
+                          action="{{ url_for('delete_slot_schedule', schedule_id=item.id) }}"
+                          onsubmit="return confirm('Delete this master slot timing? Existing attendance history will be preserved.');">
                         <button class="button danger small" type="submit">
-                            Delete
+                            <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </form>
                 </div>
             </article>
             {% else %}
-            <div class="day-empty">No slot timing</div>
+            <div class="day-empty">No timings scheduled</div>
             {% endfor %}
         </div>
         {% endfor %}
@@ -131,10 +119,8 @@
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>Generated Course Timetable</h2>
-            <p>
-                These rows are used by teacher dashboards and attendance sessions.
-            </p>
+            <h2><i class="fa-solid fa-table-list"></i> Generated Timetable Rows</h2>
+            <p>Live schedule utilized by faculty dashboards and smart attendance sessions.</p>
         </div>
     </div>
 
@@ -149,7 +135,7 @@
                     <th>Teacher</th>
                     <th>Class</th>
                     <th>Room</th>
-                    <th>Source</th>
+                    <th>Type</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -162,38 +148,31 @@
 
                     <td>
                         <strong>{{ item.subject_code }}</strong><br>
-                        {{ item.subject_name }}
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">{{ item.subject_name }}</span>
                     </td>
 
-                    <td>{{ item.slot_name }}</td>
+                    <td><span class="pill">{{ item.slot_name }}</span></td>
                     <td>{{ item.teacher_name }}</td>
                     <td>{{ item.year_label }} · Section {{ item.section }}</td>
                     <td>{{ item.room_name or "—" }}</td>
 
                     <td>
                         {% if item.slot_schedule_id %}
-                        <span class="status submitted">Master Slot</span>
+                        <span class="status submitted"><i class="fa-solid fa-wand-magic-sparkles"></i> Master Slot</span>
                         {% else %}
-                        <span class="status draft">Historical / Manual</span>
+                        <span class="status draft">Historical</span>
                         {% endif %}
                     </td>
 
                     <td>
                         {% if item.has_attendance %}
-                        <span class="history-locked">Attendance history</span>
+                        <span class="history-locked"><i class="fa-solid fa-lock"></i> Attended</span>
                         {% else %}
-                        <form
-                            method="post"
-                            action="{{ url_for(
-                                'delete_timetable_entry',
-                                entry_id=item.id
-                            ) }}"
-                            onsubmit="return confirm(
-                                'Delete this unused timetable row?'
-                            );"
-                        >
+                        <form method="post"
+                              action="{{ url_for('delete_timetable_entry', entry_id=item.id) }}"
+                              onsubmit="return confirm('Delete this unused timetable entry?');">
                             <button class="button danger small" type="submit">
-                                Delete Row
+                                <i class="fa-solid fa-trash"></i> Delete
                             </button>
                         </form>
                         {% endif %}
@@ -201,8 +180,8 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="9">
-                        No generated timetable rows yet.
+                    <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                        No generated timetable rows found. Add master slot timings or create course assignments to populate the schedule.
                     </td>
                 </tr>
                 {% endfor %}

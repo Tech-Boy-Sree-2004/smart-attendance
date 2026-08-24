@@ -1,68 +1,91 @@
 {% extends "base.html" %}
-{% block title %}Manage Teachers{% endblock %}
+{% block title %}Manage Faculty | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 4</div>
-        <h1>Teachers</h1>
-        <p>Create a secure login account and faculty profile.</p>
+        <div class="eyebrow"><i class="fa-solid fa-chalkboard-user"></i> ADMIN · STEP 4</div>
+        <h1>Faculty & Instructor Profiles</h1>
+        <p>Create secure teacher login credentials and department faculty associations.</p>
     </div>
 </div>
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Add Teacher</h2>
-        <form method="post" class="admin-form">
-            <label>Full Name</label>
-            <input name="full_name" placeholder="Dr. R. Jeena" required>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-user-plus"></i> Add Faculty Member</h2>
+            </div>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="admin-form">
+            <label><i class="fa-solid fa-user-tie"></i> Full Name</label>
+            <input name="full_name" placeholder="e.g. Dr. R. Jeena" required>
 
-            <label>Employee Number</label>
-            <input name="employee_no" placeholder="T001" required>
+            <label><i class="fa-solid fa-id-badge"></i> Employee ID / Number</label>
+            <input name="employee_no" placeholder="e.g. T001" required>
 
-            <label>Department</label>
+            <label><i class="fa-solid fa-building-columns"></i> Department</label>
             <select name="department_id" required>
                 <option value="">Select department</option>
                 {% for item in departments %}
-                    <option value="{{ item.id }}">{{ item.department_code }}</option>
+                    <option value="{{ item.id }}">{{ item.department_code }} — {{ item.department_name }}</option>
                 {% endfor %}
             </select>
 
-            <label>Login Username</label>
-            <input name="username" placeholder="jeena" required>
+            <label><i class="fa-solid fa-at"></i> Login Username</label>
+            <input name="username" placeholder="e.g. jeena" required>
 
-            <label>Temporary Password</label>
-            <input type="password" name="password" minlength="6" required>
+            <label><i class="fa-solid fa-lock"></i> Temporary Password</label>
+            <input type="password" name="password" minlength="6" placeholder="••••••••" required>
+
+            <label><i class="fa-solid fa-image"></i> Profile Picture (Optional)</label>
+            <input type="file" name="profile_pic" accept="image/png, image/jpeg, image/jpg, image/webp">
 
             <button class="button primary full" type="submit">
-                Create Teacher Account
+                <i class="fa-solid fa-circle-plus"></i> Create Teacher Account
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Teacher Accounts</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-list"></i> Faculty Roster</h2>
+                <p>All active instructors authorized to conduct attendance sessions.</p>
+            </div>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Employee No.</th>
-                        <th>Teacher</th>
+                        <th>Photo</th>
+                        <th>Employee ID</th>
+                        <th>Faculty Name</th>
                         <th>Username</th>
                         <th>Department</th>
-                        <th>Courses</th>
+                        <th>Assigned Courses</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in teachers %}
                     <tr>
-                        <td>{{ item.employee_no }}</td>
+                        <td>
+                            {% if item.profile_pic %}
+                                <img class="avatar avatar-sm table-avatar" src="{{ url_for('static', filename=item.profile_pic) }}" alt="{{ item.full_name }}">
+                            {% else %}
+                                <div class="avatar avatar-sm avatar-fallback table-avatar">
+                                    {{ item.full_name[0]|upper }}
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ item.employee_no }}</strong></td>
                         <td><strong>{{ item.full_name }}</strong></td>
-                        <td>{{ item.username }}</td>
+                        <td><code>{{ item.username }}</code></td>
                         <td>{{ item.department_code }}</td>
-                        <td>{{ item.assigned_courses }}</td>
+                        <td><span class="pill">{{ item.assigned_courses }} courses</span></td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="5">No teachers added yet.</td></tr>
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No faculty members registered yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

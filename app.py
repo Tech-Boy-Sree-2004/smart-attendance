@@ -1,10 +1,13 @@
+import uuid
 from datetime import date, datetime, timedelta
 from functools import wraps
+from pathlib import Path
 
 import pymysql
 from flask import (
     Flask,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -17,16 +20,37 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import config
 from face_service import (
     MODEL_FILE,
-    capture_student_faces,
     count_student_images,
     model_exists,
-    recognize_enrolled_students,
+    recognize_browser_face_batches,
+    save_browser_face_registration,
     train_face_model,
 )
 
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = config.SECRET_KEY
+
+UPLOAD_FOLDER = config.BASE_DIR / "static" / "uploads" / "profile_pics"
+UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+
+
+def allowed_file(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def save_profile_picture(file_storage, user_id):
+    if not file_storage or not file_storage.filename:
+        return None
+    if not allowed_file(file_storage.filename):
+        return None
+    ext = file_storage.filename.rsplit(".", 1)[1].lower()
+    unique_name = f"user_{user_id}_{uuid.uuid4().hex[:8]}.{ext}"
+    target_path = UPLOAD_FOLDER / unique_name
+    file_storage.save(str(target_path))
+    return f"uploads/profile_pics/{unique_name}"
+
 
 DAY_NAMES = [
     "Monday",
@@ -340,7 +364,13 @@ def required_fields(form, names):
 
 @app.context_processor
 def inject_helpers():
-    return {"DAY_NAMES": DAY_NAMES}
+    user = None
+    if session.get("user_id"):
+        user = query_one(
+            "SELECT id, username, role, profile_pic FROM users WHERE id=%s",
+            (session["user_id"],),
+        )
+    return {"DAY_NAMES": DAY_NAMES, "current_user": user}
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -351,7 +381,7 @@ def login():
 
         user = query_one(
             """
-            SELECT id, username, password_hash, role, is_active
+            SELECT id, username, password_hash, role, profile_pic, is_active
             FROM users
             WHERE username=%s
             """,
@@ -370,6 +400,7 @@ def login():
         session["user_id"] = user["id"]
         session["username"] = user["username"]
         session["role"] = user["role"]
+        session["profile_pic"] = user.get("profile_pic")
 
         return redirect(url_for("dashboard"))
 
@@ -380,7 +411,6 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
-
 
 
 @app.route("/change-password", methods=["GET", "POST"])
@@ -446,6 +476,58 @@ def change_password():
 
     return render_template("change_password.html")
 
+
+@app.route("/profile/upload-photo", methods=["POST"])
+@login_required()
+def upload_profile_photo():
+    file = request.files.get("profile_pic")
+    if not file or file.filename == "":
+        flash("No photo selected. Please choose an image file.", "warning")
+        return redirect(request.referrer or url_for("change_password"))
+
+    if not allowed_file(file.filename):
+        flash("Invalid file format. Allowed: JPG, PNG, WEBP, GIF.", "error")
+        return redirect(request.referrer or url_for("change_password"))
+
+    rel_path = save_profile_picture(file, session["user_id"])
+    if rel_path:
+        execute(
+            "UPDATE users SET profile_pic=%s WHERE id=%s",
+            (rel_path, session["user_id"]),
+        )
+        session["profile_pic"] = rel_path
+        flash("Profile picture updated successfully!", "success")
+    else:
+        flash("Could not upload profile picture.", "error")
+
+    return redirect(request.referrer or url_for("change_password"))
+
+
+@app.route("/profile/remove-photo", methods=["POST"])
+@login_required()
+def remove_profile_photo():
+    execute(
+        "UPDATE users SET profile_pic=NULL WHERE id=%s",
+        (session["user_id"],),
+    )
+    session["profile_pic"] = None
+    flash("Profile picture removed. Default avatar restored.", "info")
+    return redirect(request.referrer or url_for("change_password"))
+
+
+@app.route("/admin/users/<int:target_user_id>/upload-photo", methods=["POST"])
+@login_required("admin")
+def admin_upload_user_photo(target_user_id):
+    file = request.files.get("profile_pic")
+    if file and allowed_file(file.filename):
+        rel_path = save_profile_picture(file, target_user_id)
+        if rel_path:
+            execute(
+                "UPDATE users SET profile_pic=%s WHERE id=%s",
+                (rel_path, target_user_id),
+            )
+            flash("User profile picture updated successfully.", "success")
+    return redirect(request.referrer or url_for("dashboard"))
 
 @app.route("/dashboard")
 @login_required()
@@ -699,6 +781,15 @@ def manage_teachers():
                     )
                     user_id = cursor.lastrowid
 
+                    profile_pic_file = request.files.get("profile_pic")
+                    if profile_pic_file and allowed_file(profile_pic_file.filename):
+                        pic_path = save_profile_picture(profile_pic_file, user_id)
+                        if pic_path:
+                            cursor.execute(
+                                "UPDATE users SET profile_pic=%s WHERE id=%s",
+                                (pic_path, user_id),
+                            )
+
                     cursor.execute(
                         """
                         INSERT INTO teachers
@@ -739,7 +830,9 @@ def manage_teachers():
             t.id,
             t.employee_no,
             t.full_name,
+            u.id AS user_id,
             u.username,
+            u.profile_pic,
             u.is_active,
             d.department_code,
             COUNT(co.id) AS assigned_courses
@@ -748,8 +841,8 @@ def manage_teachers():
         JOIN departments d ON d.id=t.department_id
         LEFT JOIN course_offerings co ON co.teacher_id=t.id
         GROUP BY
-            t.id, t.employee_no, t.full_name, u.username,
-            u.is_active, d.department_code
+            t.id, t.employee_no, t.full_name, u.id, u.username,
+            u.profile_pic, u.is_active, d.department_code
         ORDER BY t.full_name
         """
     )
@@ -794,6 +887,15 @@ def manage_students():
                         ),
                     )
                     user_id = cursor.lastrowid
+
+                    profile_pic_file = request.files.get("profile_pic")
+                    if profile_pic_file and allowed_file(profile_pic_file.filename):
+                        pic_path = save_profile_picture(profile_pic_file, user_id)
+                        if pic_path:
+                            cursor.execute(
+                                "UPDATE users SET profile_pic=%s WHERE id=%s",
+                                (pic_path, user_id),
+                            )
 
                     cursor.execute(
                         """
@@ -848,7 +950,9 @@ def manage_students():
             st.register_no,
             st.full_name,
             st.face_registered,
+            u.id AS user_id,
             u.username,
+            u.profile_pic,
             c.class_name,
             c.year_label,
             c.section,
@@ -861,7 +965,7 @@ def manage_students():
         LEFT JOIN enrollments e ON e.student_id=st.id
         GROUP BY
             st.id, st.register_no, st.full_name, st.face_registered,
-            u.username, c.class_name, c.year_label, c.section,
+            u.id, u.username, u.profile_pic, c.class_name, c.year_label, c.section,
             d.department_code
         ORDER BY st.register_no
         """
@@ -892,13 +996,27 @@ def register_student_face(student_id):
     )
 
     if not student:
-        flash("Student was not found.", "error")
-        return redirect(url_for("manage_students"))
+        return jsonify(
+            {
+                "success": False,
+                "message": "Student was not found.",
+            }
+        ), 404
 
-    result = capture_student_faces(
+    payload = request.get_json(silent=True) or {}
+    images = payload.get("images") or []
+
+    if not isinstance(images, list) or not images:
+        return jsonify(
+            {
+                "success": False,
+                "message": "No browser-camera images were received.",
+            }
+        ), 400
+
+    result = save_browser_face_registration(
         student_id=student["id"],
-        student_name=student["full_name"],
-        register_no=student["register_no"],
+        image_data_urls=images,
     )
 
     if result["success"]:
@@ -910,18 +1028,13 @@ def register_student_face(student_id):
             """,
             (f"dataset/User.{student_id}.*.jpg", student_id),
         )
-        flash(
-            result["message"] + " Train the face model after registrations.",
-            "success",
-        )
     else:
         execute(
             "UPDATE students SET face_registered=0 WHERE id=%s",
             (student_id,),
         )
-        flash(result["message"], "error")
 
-    return redirect(url_for("manage_students"))
+    return jsonify(result)
 
 
 @app.post("/admin/train-face-model")
@@ -1622,8 +1735,10 @@ def delete_timetable_entry(entry_id):
 def teacher_dashboard():
     teacher = query_one(
         """
-        SELECT t.id, t.full_name
+        SELECT t.id, t.full_name, t.employee_no, u.profile_pic, d.department_name, d.department_code
         FROM teachers t
+        JOIN users u ON u.id=t.user_id
+        LEFT JOIN departments d ON d.id=t.department_id
         WHERE t.user_id=%s
         """,
         (session["user_id"],),
@@ -1888,16 +2003,39 @@ def recognize_session_faces(session_id):
     )
 
     if not attendance or attendance["user_id"] != session["user_id"]:
-        flash("Attendance session was not found.", "error")
-        return redirect(url_for("teacher_dashboard"))
+        return jsonify(
+            {
+                "success": False,
+                "message": "Attendance session was not found.",
+            }
+        ), 404
 
     if attendance["status"] != "draft":
-        flash("Only Draft attendance can use face verification.", "error")
-        return redirect(url_for("attendance_session", session_id=session_id))
+        return jsonify(
+            {
+                "success": False,
+                "message": "Only Draft attendance can use face verification.",
+            }
+        ), 400
 
     if not model_exists():
-        flash("Face model is not trained. Ask Admin to train the model.", "error")
-        return redirect(url_for("attendance_session", session_id=session_id))
+        return jsonify(
+            {
+                "success": False,
+                "message": "Face model is not trained. Ask Admin to train it.",
+            }
+        ), 400
+
+    payload = request.get_json(silent=True) or {}
+    images = payload.get("images") or []
+
+    if not isinstance(images, list) or not images:
+        return jsonify(
+            {
+                "success": False,
+                "message": "No browser-camera images were received.",
+            }
+        ), 400
 
     enrolled = query_all(
         """
@@ -1917,14 +2055,16 @@ def recognize_session_faces(session_id):
     }
 
     if not eligible_students:
-        flash(
-            "No enrolled students have enough captured face images.",
-            "error",
-        )
-        return redirect(url_for("attendance_session", session_id=session_id))
+        return jsonify(
+            {
+                "success": False,
+                "message": "No enrolled students have enough face images.",
+            }
+        ), 400
 
     opened_at = datetime.now()
     closes_at = opened_at + timedelta(minutes=10)
+
     execute(
         """
         UPDATE attendance_sessions
@@ -1934,16 +2074,19 @@ def recognize_session_faces(session_id):
         (opened_at, closes_at, session_id),
     )
 
-    result = recognize_enrolled_students(
+    result = recognize_browser_face_batches(
         eligible_students=eligible_students,
-        max_seconds=600,
+        image_data_urls=images,
     )
 
-    if result["success"] and result["recognized_ids"]:
+    recognized_ids = result.get("recognized_ids", [])
+
+    if result["success"] and recognized_ids:
         connection = get_db()
+
         try:
             with connection.cursor() as cursor:
-                for student_id in result["recognized_ids"]:
+                for student_id in recognized_ids:
                     cursor.execute(
                         """
                         UPDATE attendance_records
@@ -1953,23 +2096,37 @@ def recognize_session_faces(session_id):
                             marked_by=%s,
                             marked_at=NOW()
                         WHERE session_id=%s
-                            AND student_id=%s
-                            AND status IN ('pending', 'present')
+                          AND student_id=%s
+                          AND status IN ('pending', 'present')
                         """,
-                        (session["user_id"], session_id, student_id),
+                        (
+                            session["user_id"],
+                            session_id,
+                            student_id,
+                        ),
                     )
+
             connection.commit()
+
         except Exception:
             connection.rollback()
             raise
+
         finally:
             connection.close()
 
-    flash(
-        result["message"],
-        "success" if result["success"] else "error",
-    )
-    return redirect(url_for("attendance_session", session_id=session_id))
+    recognized_students = [
+        {
+            "id": student_id,
+            "register_no": eligible_students[student_id]["register_no"],
+            "full_name": eligible_students[student_id]["full_name"],
+        }
+        for student_id in recognized_ids
+        if student_id in eligible_students
+    ]
+
+    result["recognized_students"] = recognized_students
+    return jsonify(result)
 
 
 @app.post("/teacher/session/<int:session_id>/face/<int:student_id>")
@@ -2517,9 +2674,13 @@ def attendance_reports():
 def student_dashboard():
     student = query_one(
         """
-        SELECT id, register_no, full_name
-        FROM students
-        WHERE user_id=%s
+        SELECT st.id, st.register_no, st.full_name, u.profile_pic,
+               c.class_name, c.year_label, c.section, d.department_name, d.department_code
+        FROM students st
+        JOIN users u ON u.id=st.user_id
+        JOIN classes c ON c.id=st.class_id
+        JOIN departments d ON d.id=c.department_id
+        WHERE st.user_id=%s
         """,
         (session["user_id"],),
     )
@@ -2586,4 +2747,4 @@ def student_dashboard():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=False)
+    app.run(debug=True)

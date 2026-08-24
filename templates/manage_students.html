@@ -1,37 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Manage Students{% endblock %}
+{% block title %}Manage Students & Biometrics | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 5</div>
-        <h1>Students and Face Registration</h1>
+        <div class="eyebrow"><i class="fa-solid fa-user-graduate"></i> ADMIN · STEP 5</div>
+        <h1>Students & Biometric Face Registration</h1>
         <p>
-            Add students to the correct class, capture each face once,
-            and train one model for all registered students.
+            Add students to class rosters, capture facial datasets with the browser camera, and train the neural recognition model.
         </p>
     </div>
 </div>
 
 <section class="panel face-control-panel">
     <div>
-        <h2>Face Recognition Model</h2>
+        <h2><i class="fa-solid fa-microchip"></i> Facial Recognition Neural Model</h2>
         <p>
-            Register the students first. After completing registrations,
-            train the model once. Train again whenever a new student is added.
+            After capturing facial datasets for enrolled students, re-train the global classifier so new students can be recognized in class sessions.
         </p>
     </div>
 
     <div class="face-model-actions">
         {% if face_model_exists %}
-            <span class="status submitted">Model Available</span>
+            <span class="status submitted"><i class="fa-solid fa-circle-check"></i> Model Ready</span>
         {% else %}
-            <span class="status draft">Model Not Trained</span>
+            <span class="status draft"><i class="fa-solid fa-triangle-exclamation"></i> Model Not Trained</span>
         {% endif %}
 
         <form method="post" action="{{ url_for('train_model_web') }}"
-              onsubmit="return confirm('Train the model using all captured faces?');">
+              onsubmit="return confirm('Train the face recognition model using all captured images?');">
             <button class="button success" type="submit">
-                Train Face Model
+                <i class="fa-solid fa-brain"></i> Train Face Model
             </button>
         </form>
     </div>
@@ -39,17 +38,21 @@
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Add Student</h2>
-        <form method="post" class="admin-form">
-            <label>Register Number</label>
-            <input name="register_no" placeholder="192372037" required>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-user-plus"></i> Add Student Account</h2>
+            </div>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="admin-form">
+            <label><i class="fa-solid fa-id-card"></i> Register Number</label>
+            <input name="register_no" placeholder="e.g. 192372037" required>
 
-            <label>Student Name</label>
-            <input name="full_name" placeholder="V Sreekanth" required>
+            <label><i class="fa-solid fa-user"></i> Full Student Name</label>
+            <input name="full_name" placeholder="e.g. Alex Johnson" required>
 
-            <label>Class</label>
+            <label><i class="fa-solid fa-users-rectangle"></i> Class & Section</label>
             <select name="class_id" required>
-                <option value="">Select class</option>
+                <option value="">Select assigned class</option>
                 {% for item in classes %}
                     <option value="{{ item.id }}">
                         {{ item.department_code }} · {{ item.class_name }} ·
@@ -58,33 +61,38 @@
                 {% endfor %}
             </select>
 
-            <label>Login Username</label>
-            <input name="username" placeholder="sreekanth" required>
+            <label><i class="fa-solid fa-at"></i> Login Username</label>
+            <input name="username" placeholder="e.g. alexj" required>
 
-            <label>Temporary Password</label>
-            <input type="password" name="password" minlength="6" required>
+            <label><i class="fa-solid fa-lock"></i> Temporary Password</label>
+            <input type="password" name="password" minlength="6" placeholder="••••••••" required>
+
+            <label><i class="fa-solid fa-image"></i> Profile Picture (Optional)</label>
+            <input type="file" name="profile_pic" accept="image/png, image/jpeg, image/jpg, image/webp">
 
             <button class="button primary full" type="submit">
-                Create Student Account
+                <i class="fa-solid fa-user-check"></i> Create Student Account
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Student Accounts</h2>
-        <div class="notice">
-            Clicking <b>Register Face</b> opens the laptop/DroidCam window.
-            Capture 30 images and press Q only when registration is complete.
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-users"></i> Registered Students</h2>
+                <p>Click <strong>Register Face</strong> to capture 30 sample angles for facial identification.</p>
+            </div>
         </div>
 
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
+                        <th>Photo</th>
                         <th>Register No.</th>
-                        <th>Student</th>
+                        <th>Student Name</th>
                         <th>Class</th>
-                        <th>Face Data</th>
+                        <th>Biometric Dataset</th>
                         <th>Courses</th>
                         <th>Face Action</th>
                     </tr>
@@ -92,37 +100,272 @@
                 <tbody>
                     {% for item in students %}
                     <tr>
+                        <td>
+                            {% if item.profile_pic %}
+                                <img class="avatar avatar-sm table-avatar" src="{{ url_for('static', filename=item.profile_pic) }}" alt="{{ item.full_name }}">
+                            {% else %}
+                                <div class="avatar avatar-sm avatar-fallback table-avatar">
+                                    {{ item.full_name[0]|upper }}
+                                </div>
+                            {% endif %}
+                        </td>
                         <td><strong>{{ item.register_no }}</strong></td>
-                        <td>{{ item.full_name }}</td>
+                        <td><strong>{{ item.full_name }}</strong></td>
                         <td>
                             {{ item.department_code }} · {{ item.year_label }} ·
                             Section {{ item.section }}
                         </td>
                         <td>
                             {% if item.face_ready %}
-                                <span class="status submitted">Ready</span>
+                                <span class="status submitted"><i class="fa-solid fa-check"></i> Ready</span>
                             {% else %}
-                                <span class="status draft">Not Captured</span>
+                                <span class="status draft"><i class="fa-solid fa-camera"></i> Not Captured</span>
                             {% endif %}
                             <div class="reason">{{ item.face_images }} images</div>
                         </td>
-                        <td>{{ item.enrolled_courses }}</td>
+                        <td><span class="pill">{{ item.enrolled_courses }}</span></td>
                         <td>
-                            <form method="post"
-                                  action="{{ url_for('register_student_face', student_id=item.id) }}"
-                                  onsubmit="return confirm('Open camera and capture this student face?');">
-                                <button class="button primary small" type="submit">
-                                    {% if item.face_ready %}Register Again{% else %}Register Face{% endif %}
-                                </button>
-                            </form>
+                            <button
+                                class="button primary small"
+                                type="button"
+                                data-student-id="{{ item.id }}"
+                                data-student-name="{{ item.full_name }}"
+                                data-student-reg="{{ item.register_no }}"
+                                onclick="openRegistrationFromBtn(this)"
+                            >
+                                <i class="fa-solid fa-camera-retro"></i>
+                                {% if item.face_ready %}
+                                    Re-Capture
+                                {% else %}
+                                    Register Face
+                                {% endif %}
+                            </button>
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="6">No students added yet.</td></tr>
+                    <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No students enrolled yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </section>
 </div>
+
+<section id="registrationCameraPanel" class="panel browser-camera-panel" hidden>
+    <div class="browser-camera-heading">
+        <div>
+            <h2><i class="fa-solid fa-camera-viewfinder"></i> Biometric Face Registration</h2>
+            <p id="registrationStudentText" style="color: #93c5fd; font-weight: 600;"></p>
+        </div>
+        <button class="button secondary small" type="button" onclick="closeRegistrationCamera()">
+            <i class="fa-solid fa-xmark"></i> Close Camera
+        </button>
+    </div>
+
+    <div class="camera-controls">
+        <label for="registrationCameraSelect"><i class="fa-solid fa-video"></i> Select Video Input:</label>
+        <select id="registrationCameraSelect"></select>
+        <button class="button secondary" type="button" onclick="switchRegistrationCamera()">
+            <i class="fa-solid fa-arrows-rotate"></i> Switch Camera
+        </button>
+    </div>
+
+    <div class="camera-preview">
+        <video id="registrationVideo" autoplay playsinline muted></video>
+        <canvas id="registrationCanvas" hidden></canvas>
+    </div>
+
+    <div class="camera-progress">
+        <div id="registrationProgressText" style="color: #cbd5e1; font-size: 0.88rem;">
+            Allow camera permission, position face in center and press <strong>Capture 30 Images</strong>.
+        </div>
+        <progress id="registrationProgress" value="0" max="30"></progress>
+    </div>
+
+    <div class="camera-actions">
+        <button id="registrationCaptureButton"
+                class="button primary"
+                type="button"
+                onclick="captureRegistrationImages()">
+            <i class="fa-solid fa-camera"></i> Capture 30 Images
+        </button>
+    </div>
+</section>
+
+<script>
+let registrationStream = null;
+let registrationStudentId = null;
+let registrationStudentName = "";
+let registrationRegisterNo = "";
+
+const registrationPanel = document.getElementById("registrationCameraPanel");
+const registrationVideo = document.getElementById("registrationVideo");
+const registrationCanvas = document.getElementById("registrationCanvas");
+const registrationCameraSelect = document.getElementById("registrationCameraSelect");
+const registrationProgress = document.getElementById("registrationProgress");
+const registrationProgressText = document.getElementById("registrationProgressText");
+const registrationCaptureButton = document.getElementById("registrationCaptureButton");
+
+function openRegistrationFromBtn(button) {
+    const studentId = parseInt(button.getAttribute("data-student-id"), 10);
+    const studentName = button.getAttribute("data-student-name") || "";
+    const registerNo = button.getAttribute("data-student-reg") || "";
+    openRegistrationCamera(studentId, studentName, registerNo);
+}
+
+async function openRegistrationCamera(studentId, studentName, registerNo) {
+    registrationStudentId = studentId;
+    registrationStudentName = studentName;
+    registrationRegisterNo = registerNo;
+
+    document.getElementById("registrationStudentText").textContent =
+        `Student: ${studentName} · Register No: ${registerNo}`;
+
+    registrationPanel.hidden = false;
+    registrationPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    await startRegistrationCamera();
+}
+
+function stopRegistrationStream() {
+    if (registrationStream) {
+        registrationStream.getTracks().forEach(track => track.stop());
+        registrationStream = null;
+    }
+    registrationVideo.srcObject = null;
+}
+
+async function startRegistrationCamera(deviceId = "") {
+    stopRegistrationStream();
+
+    const videoConstraints = deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+        : { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } };
+
+    try {
+        registrationStream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false
+        });
+
+        registrationVideo.srcObject = registrationStream;
+        await registrationVideo.play();
+        await loadRegistrationCameras();
+
+        registrationProgressText.innerHTML =
+            `<i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Camera active for <strong>${registrationStudentName}</strong>. Keep face centered and press Capture.`;
+    } catch (error) {
+        registrationProgressText.innerHTML =
+            `<i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i> Camera failed: ${error.message}`;
+    }
+}
+
+async function loadRegistrationCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter(device => device.kind === "videoinput");
+    const activeDeviceId = registrationStream
+        ?.getVideoTracks()[0]
+        ?.getSettings()
+        ?.deviceId || "";
+
+    registrationCameraSelect.innerHTML = "";
+
+    cameras.forEach((camera, index) => {
+        const option = document.createElement("option");
+        option.value = camera.deviceId;
+        option.textContent = camera.label || `Camera ${index + 1}`;
+        option.selected = camera.deviceId === activeDeviceId;
+        registrationCameraSelect.appendChild(option);
+    });
+}
+
+async function switchRegistrationCamera() {
+    await startRegistrationCamera(registrationCameraSelect.value);
+}
+
+function closeRegistrationCamera() {
+    stopRegistrationStream();
+    registrationPanel.hidden = true;
+}
+
+function captureRegistrationFrame() {
+    const width = 640;
+    const height = 480;
+
+    registrationCanvas.width = width;
+    registrationCanvas.height = height;
+
+    const context = registrationCanvas.getContext("2d");
+    context.drawImage(registrationVideo, 0, 0, width, height);
+
+    return registrationCanvas.toDataURL("image/jpeg", 0.76);
+}
+
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function captureRegistrationImages() {
+    if (!registrationStream) {
+        await startRegistrationCamera();
+    }
+
+    if (!registrationStream || !registrationStudentId) {
+        return;
+    }
+
+    registrationCaptureButton.disabled = true;
+    registrationProgress.value = 0;
+
+    const images = [];
+    const totalFrames = 30;
+
+    for (let index = 1; index <= totalFrames; index += 1) {
+        images.push(captureRegistrationFrame());
+        registrationProgress.value = index;
+        registrationProgressText.innerHTML =
+            `<i class="fa-solid fa-camera fa-spin"></i> Capturing frame ${index} of ${totalFrames}... Move face slightly.`;
+        await wait(180);
+    }
+
+    registrationProgressText.innerHTML =
+        '<i class="fa-solid fa-spinner fa-spin"></i> Saving facial features to student profile...';
+
+    try {
+        const response = await fetch(
+            `/admin/student/${registrationStudentId}/register-face`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ images })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            registrationProgressText.innerHTML =
+                `<i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i> Registration error: ${result.message}`;
+            registrationCaptureButton.disabled = false;
+            return;
+        }
+
+        registrationProgressText.innerHTML =
+            `<i class="fa-solid fa-circle-check" style="color: var(--success);"></i> ${result.message} Reloading...`;
+
+        setTimeout(() => {
+            stopRegistrationStream();
+            window.location.reload();
+        }, 1200);
+    } catch (error) {
+        registrationProgressText.innerHTML =
+            `<i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i> Network error: ${error.message}`;
+        registrationCaptureButton.disabled = false;
+    }
+}
+
+window.addEventListener("beforeunload", () => {
+    stopRegistrationStream();
+});
+</script>
 {% endblock %}

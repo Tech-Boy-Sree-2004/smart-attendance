@@ -1,44 +1,62 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}Admin Command Center | VisionAttend{% endblock %}
 
 {% block content %}
-<div class="page-heading">
-    <div>
-        <div class="eyebrow">ADMIN CONTROL PANEL</div>
-        <h1>University attendance setup</h1>
-        <p>
-            Add the university structure first, and then create timetable-based attendance.
-        </p>
+<div class="page-heading dashboard-hero">
+    <div class="hero-profile">
+        <a href="{{ url_for('change_password') }}" class="avatar-link" title="Change Profile Picture">
+            {% if current_user and current_user.profile_pic %}
+                <img class="avatar avatar-lg" src="{{ url_for('static', filename=current_user.profile_pic) }}" alt="{{ session.get('username') }}">
+            {% else %}
+                <div class="avatar avatar-lg avatar-fallback">
+                    {{ session.get('username', 'A')[0]|upper }}
+                </div>
+            {% endif %}
+            <span class="avatar-badge-edit"><i class="fa-solid fa-camera"></i></span>
+        </a>
+        <div>
+            <div class="eyebrow"><i class="fa-solid fa-shield-halved"></i> SYSTEM ADMINISTRATOR</div>
+            <h1>Welcome, {{ session.get('username') }}</h1>
+            <p>
+                Configure departments, academic classes, faculty profiles, and automated timetable slots.
+            </p>
+        </div>
     </div>
 </div>
 
 <div class="stats-grid">
     <a class="stat-card link-card" href="{{ url_for('manage_departments') }}">
-        <span>Departments</span><strong>{{ counts.departments }}</strong>
+        <span><i class="fa-solid fa-building-columns"></i> Departments</span>
+        <strong>{{ counts.departments }}</strong>
     </a>
     <a class="stat-card link-card" href="{{ url_for('manage_classes') }}">
-        <span>Classes</span><strong>{{ counts.classes }}</strong>
+        <span><i class="fa-solid fa-users-rectangle"></i> Classes</span>
+        <strong>{{ counts.classes }}</strong>
     </a>
     <a class="stat-card link-card" href="{{ url_for('manage_subjects') }}">
-        <span>Subjects</span><strong>{{ counts.subjects }}</strong>
+        <span><i class="fa-solid fa-book-open"></i> Subjects</span>
+        <strong>{{ counts.subjects }}</strong>
     </a>
     <a class="stat-card link-card" href="{{ url_for('manage_teachers') }}">
-        <span>Teachers</span><strong>{{ counts.teachers }}</strong>
+        <span><i class="fa-solid fa-chalkboard-user"></i> Teachers</span>
+        <strong>{{ counts.teachers }}</strong>
     </a>
     <a class="stat-card link-card" href="{{ url_for('manage_students') }}">
-        <span>Students</span><strong>{{ counts.students }}</strong>
+        <span><i class="fa-solid fa-user-graduate"></i> Students</span>
+        <strong>{{ counts.students }}</strong>
     </a>
     <a class="stat-card link-card" href="{{ url_for('manage_offerings') }}">
-        <span>Course Assignments</span><strong>{{ counts.offerings }}</strong>
+        <span><i class="fa-solid fa-layer-group"></i> Course Assignments</span>
+        <strong>{{ counts.offerings }}</strong>
     </a>
 </div>
 
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>University slots</h2>
-            <p>All attendance is connected to the correct subject, class and slot.</p>
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> University Timetable Slots</h2>
+            <p>Each slot standardizes the schedule across departments and subjects.</p>
         </div>
     </div>
 
@@ -46,23 +64,28 @@
         {% for slot in slots %}
             <div class="slot-card slot-{{ slot.slot_code|lower }}">
                 <strong>{{ slot.slot_name }}</strong>
-                <span>Available for subject assignment</span>
+                <span><i class="fa-solid fa-circle-check"></i> Standardized Timetable Slot</span>
             </div>
         {% endfor %}
     </div>
 </section>
 
 <section class="panel">
-    <h2>Setup order</h2>
+    <div class="panel-heading">
+        <div>
+            <h2><i class="fa-solid fa-list-check"></i> System Setup Workflow</h2>
+            <p>Follow these steps in sequence to set up new academic semesters and courses.</p>
+        </div>
+    </div>
     <div class="workflow-grid">
-        <a href="{{ url_for('manage_departments') }}"><b>1</b> Add Department</a>
+        <a href="{{ url_for('manage_departments') }}"><b>1</b> Add Departments</a>
         <a href="{{ url_for('manage_classes') }}"><b>2</b> Add Class & Section</a>
         <a href="{{ url_for('manage_subjects') }}"><b>3</b> Add Subjects</a>
         <a href="{{ url_for('manage_teachers') }}"><b>4</b> Add Teachers</a>
-        <a href="{{ url_for('manage_students') }}"><b>5</b> Add Students</a>
+        <a href="{{ url_for('manage_students') }}"><b>5</b> Add Students & Faces</a>
         <a href="{{ url_for('manage_offerings') }}"><b>6</b> Assign Subject & Slot</a>
         <a href="{{ url_for('manage_enrollments') }}"><b>7</b> Enrol Students</a>
-        <a href="{{ url_for('manage_timetable') }}"><b>8</b> Create Timetable</a>
+        <a href="{{ url_for('manage_timetable') }}"><b>8</b> Master Timetable</a>
     </div>
 </section>
 {% endblock %}

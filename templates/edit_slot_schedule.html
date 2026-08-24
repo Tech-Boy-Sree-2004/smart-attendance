@@ -1,26 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Edit Master Slot Timing{% endblock %}
+{% block title %}Edit Master Slot Timing | VisionAttend{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">MASTER SLOT TIMETABLE</div>
+        <div class="eyebrow"><i class="fa-solid fa-clock"></i> MASTER SLOT TIMETABLE</div>
         <h1>Edit Slot Timing</h1>
         <p>
-            Update the slot, weekday or time. Existing attendance history
-            remains unchanged.
+            Update the slot, weekday, or class timing. Existing attendance history remains preserved and unchanged.
         </p>
     </div>
 
     <a class="button secondary" href="{{ url_for('manage_timetable') }}">
-        Back to Timetable
+        <i class="fa-solid fa-arrow-left"></i> Back to Timetable
     </a>
 </div>
 
 <section class="panel edit-slot-panel">
+    <div class="panel-heading">
+        <div>
+            <h2><i class="fa-solid fa-pen-to-square"></i> Slot Timing Parameters</h2>
+            <p>Modify time boundaries for this recurring slot.</p>
+        </div>
+    </div>
+
     <form method="post" class="admin-form form-grid">
         <div>
-            <label>Slot</label>
+            <label><i class="fa-solid fa-tag"></i> Slot</label>
             <select name="slot_id" required>
                 {% for item in slots %}
                 <option
@@ -34,7 +40,7 @@
         </div>
 
         <div>
-            <label>Day</label>
+            <label><i class="fa-regular fa-calendar"></i> Weekday</label>
             <select name="day_of_week" required>
                 {% for day in DAY_NAMES %}
                 <option
@@ -48,7 +54,7 @@
         </div>
 
         <div>
-            <label>Start Time</label>
+            <label><i class="fa-regular fa-clock"></i> Start Time</label>
             <input
                 type="time"
                 name="start_time"
@@ -58,7 +64,7 @@
         </div>
 
         <div>
-            <label>End Time</label>
+            <label><i class="fa-regular fa-clock"></i> End Time</label>
             <input
                 type="time"
                 name="end_time"
@@ -68,7 +74,7 @@
         </div>
 
         <button class="button primary" type="submit">
-            Save Master Timing
+            <i class="fa-solid fa-floppy-disk"></i> Save Timing Updates
         </button>
     </form>
 </section>

@@ -50,6 +50,15 @@ def migrate_phase5(cursor):
     Upgrade an existing Phase 4 database without deleting any data.
     """
 
+    if not column_exists(cursor, "users", "profile_pic"):
+        cursor.execute(
+            """
+            ALTER TABLE users
+            ADD COLUMN profile_pic VARCHAR(255) NULL
+            AFTER role
+            """
+        )
+
     if not column_exists(cursor, "course_offerings", "room_name"):
         cursor.execute(
             """
@@ -220,17 +229,18 @@ def sync_all_slot_schedules(cursor):
 
 
 def main():
-    server = connect()
+    if config.MYSQL_CREATE_DATABASE:
+        server = connect()
 
-    try:
-        with server.cursor() as cursor:
-            cursor.execute(
-                f"CREATE DATABASE IF NOT EXISTS `{config.MYSQL_DATABASE}` "
-                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-            )
-        server.commit()
-    finally:
-        server.close()
+        try:
+            with server.cursor() as cursor:
+                cursor.execute(
+                    f"CREATE DATABASE IF NOT EXISTS `{config.MYSQL_DATABASE}` "
+                    "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+                )
+            server.commit()
+        finally:
+            server.close()
 
     connection = connect(config.MYSQL_DATABASE)
 

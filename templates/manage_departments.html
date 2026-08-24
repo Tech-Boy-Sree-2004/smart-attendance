@@ -1,42 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Manage Departments{% endblock %}
+{% block title %}Manage Departments | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 1</div>
-        <h1>Departments</h1>
-        <p>Add university departments such as CSE, ECE and Mechanical.</p>
+        <div class="eyebrow"><i class="fa-solid fa-building-columns"></i> ADMIN · STEP 1</div>
+        <h1>Academic Departments</h1>
+        <p>Define academic departments (e.g. CSE, ECE, Mechanical, Biotechnology) to structure classes and faculty.</p>
     </div>
 </div>
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Add Department</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-plus"></i> Add Department</h2>
+            </div>
+        </div>
         <form method="post" class="admin-form">
-            <label>Department Code</label>
-            <input name="department_code" placeholder="Example: CSE" required>
+            <label><i class="fa-solid fa-barcode"></i> Department Code</label>
+            <input name="department_code" placeholder="e.g. CSE" required>
 
-            <label>Department Name</label>
+            <label><i class="fa-solid fa-building"></i> Department Name</label>
             <input
                 name="department_name"
-                placeholder="Computer Science and Engineering"
+                placeholder="e.g. Computer Science and Engineering"
                 required
             >
 
             <button class="button primary full" type="submit">
-                Add Department
+                <i class="fa-solid fa-circle-plus"></i> Add Department
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Existing Departments</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-list"></i> Active Departments</h2>
+                <p>List of all university departments currently active.</p>
+            </div>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th>Code</th>
-                        <th>Department</th>
+                        <th>Department Name</th>
                         <th>Classes</th>
                         <th>Subjects</th>
                         <th>Teachers</th>
@@ -47,12 +57,12 @@
                     <tr>
                         <td><strong>{{ item.department_code }}</strong></td>
                         <td>{{ item.department_name }}</td>
-                        <td>{{ item.class_count }}</td>
-                        <td>{{ item.subject_count }}</td>
-                        <td>{{ item.teacher_count }}</td>
+                        <td><span class="pill">{{ item.class_count }}</span></td>
+                        <td><span class="pill">{{ item.subject_count }}</span></td>
+                        <td><span class="pill">{{ item.teacher_count }}</span></td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="5">No departments added yet.</td></tr>
+                    <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">No departments added yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

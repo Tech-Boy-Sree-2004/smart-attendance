@@ -1,102 +1,184 @@
 {% extends 'base.html' %}
-{% block title %}Attendance Session{% endblock %}
+{% block title %}Smart Attendance Session | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="heading">
     <div>
-        <p class="eyebrow">{{ attendance.slot_name }}</p>
-        <h1>{{ attendance.subject_code }} - {{ attendance.subject_name }}</h1>
+        <p class="eyebrow"><i class="fa-solid fa-tag"></i> {{ attendance.slot_name }} TIMETABLE SESSION</p>
+        <h1>{{ attendance.subject_code }} — {{ attendance.subject_name }}</h1>
         <p>
-            {{ attendance.class_name }} · {{ attendance.year_label }} ·
-            Section {{ attendance.section }}
+            <i class="fa-solid fa-graduation-cap"></i>
+            {{ attendance.class_name }} · {{ attendance.year_label }} · Section {{ attendance.section }}
         </p>
     </div>
     <span class="status big {{ attendance.status }}">
-        {{ attendance.status|title }}
+        {% if attendance.status == 'submitted' %}
+            <i class="fa-solid fa-circle-check"></i> Submitted
+        {% elif attendance.status == 'cancelled' %}
+            <i class="fa-solid fa-ban"></i> Cancelled
+        {% else %}
+            <i class="fa-solid fa-clock"></i> Draft Session
+        {% endif %}
     </span>
 </div>
 
 <div class="stats four">
-    <div><span>Face Present</span><b>{{ summary.present }}</b></div>
-    <div><span>Permission</span><b>{{ summary.permission }}</b></div>
-    <div><span>Absent</span><b>{{ summary.absent }}</b></div>
-    <div><span>Pending</span><b>{{ summary.pending }}</b></div>
+    <div>
+        <span><i class="fa-solid fa-face-smile" style="color: var(--success);"></i> Face Present</span>
+        <b>{{ summary.present }}</b>
+    </div>
+    <div>
+        <span><i class="fa-solid fa-user-pen" style="color: var(--warning);"></i> Permission</span>
+        <b>{{ summary.permission }}</b>
+    </div>
+    <div>
+        <span><i class="fa-solid fa-user-xmark" style="color: var(--danger);"></i> Absent</span>
+        <b>{{ summary.absent }}</b>
+    </div>
+    <div>
+        <span><i class="fa-solid fa-hourglass-half" style="color: var(--text-muted);"></i> Pending</span>
+        <b>{{ summary.pending }}</b>
+    </div>
 </div>
 
 {% if attendance.status == 'draft' %}
 <div class="notice">
-    <b>Draft rule:</b>
-    Nothing counts until the teacher clicks Submit Attendance.
+    <i class="fa-solid fa-circle-info"></i>
+    <strong>Draft Mode Active:</strong> Attendance records are editable in draft. When you are done, click <strong>Submit Attendance</strong> to finalize official university percentages.
 </div>
 
 <section class="panel verification-panel">
     <div>
-        <h2>Real Face Verification</h2>
+        <h2><i class="fa-solid fa-camera-viewfinder"></i> Live Face Recognition Verification</h2>
         <p>
-            The camera checks only students enrolled in this subject and slot.
-            Recognized students are saved as Present in this Draft session.
+            Launch the browser camera to recognize enrolled students. Front/rear cameras, laptop webcams, and DroidCam feeds are supported.
         </p>
         <div class="verification-meta">
-            <span>Enrolled students: <b>{{ records|length }}</b></span>
-            <span>Face-ready students: <b>{{ face_ready_count }}</b></span>
+            <span><i class="fa-solid fa-users"></i> Enrolled: <b>{{ records|length }}</b></span>
+            <span><i class="fa-solid fa-user-check"></i> Face-Ready: <b>{{ face_ready_count }}</b></span>
             <span>
-                Model:
-                <b>{% if face_model_exists %}Ready{% else %}Not Trained{% endif %}</b>
+                <i class="fa-solid fa-microchip"></i> Model:
+                {% if face_model_exists %}
+                    <strong style="color: var(--success);">Ready</strong>
+                {% else %}
+                    <strong style="color: var(--danger);">Not Trained</strong>
+                {% endif %}
             </span>
         </div>
     </div>
 
-    <form method="post"
-          action="{{ url_for('recognize_session_faces', session_id=attendance.id) }}"
-          onsubmit="return confirm('Open the camera for a 10-minute face verification window?');">
-        <button class="btn primary verification-button" type="submit"
-                {% if not face_model_exists or face_ready_count == 0 %}disabled{% endif %}>
-            Start Face Verification
+    <button
+        class="btn primary verification-button"
+        type="button"
+        onclick="openVerificationCamera()"
+        {% if not face_model_exists or face_ready_count == 0 %}disabled{% endif %}
+    >
+        <i class="fa-solid fa-video"></i> Open Browser Camera
+    </button>
+</section>
+
+<section id="verificationCameraPanel" class="panel browser-camera-panel" hidden>
+    <div class="browser-camera-heading">
+        <div>
+            <h2><i class="fa-solid fa-circle-dot" style="color: #ef4444; animation: pulse 1.5s infinite;"></i> Biometric Recognition HUD</h2>
+            <p>
+                Point camera at students. Verification scans automatically every second for up to 10 minutes.
+            </p>
+        </div>
+        <button class="btn secondary small" type="button" onclick="closeVerificationCamera()">
+            <i class="fa-solid fa-xmark"></i> Close Camera
         </button>
-    </form>
+    </div>
+
+    <div class="camera-controls">
+        <label for="verificationCameraSelect"><i class="fa-solid fa-video"></i> Select Video Input:</label>
+        <select id="verificationCameraSelect"></select>
+        <button class="btn secondary" type="button" onclick="switchVerificationCamera()">
+            <i class="fa-solid fa-arrows-rotate"></i> Switch Camera
+        </button>
+    </div>
+
+    <div class="camera-preview">
+        <video id="verificationVideo" autoplay playsinline muted></video>
+        <canvas id="verificationCanvas" hidden></canvas>
+    </div>
+
+    <div id="verificationStatus" class="notice" style="background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15); color: #e2e8f0;">
+        <i class="fa-solid fa-camera"></i> Allow camera permission, then press Start Verification.
+    </div>
+
+    <div class="camera-actions">
+        <button id="startVerificationButton"
+                class="btn primary"
+                type="button"
+                onclick="startContinuousVerification()">
+            <i class="fa-solid fa-play"></i> Start Continuous Verification
+        </button>
+
+        <button id="stopVerificationButton"
+                class="btn danger"
+                type="button"
+                onclick="stopContinuousVerification(true)"
+                disabled>
+            <i class="fa-solid fa-stop"></i> Stop & Update Roster
+        </button>
+    </div>
 </section>
 {% endif %}
 
 <section class="panel">
-    <h2>Students</h2>
-    <p>
-        Students recognized by the camera show Face Recognition.
-        A teacher can separately approve a genuine permission reason.
-    </p>
+    <div class="panel-heading">
+        <div>
+            <h2><i class="fa-solid fa-clipboard-user"></i> Student Attendance Roster</h2>
+            <p>
+                Students recognized by face verification are marked Present automatically. You can also grant authorized permission with a reason.
+            </p>
+        </div>
+    </div>
 
     <div class="table-wrap">
     <table>
         <thead>
             <tr>
                 <th>Register No.</th>
-                <th>Name</th>
+                <th>Student Name</th>
                 <th>Status</th>
-                <th>Method / Reason</th>
-                {% if attendance.status == 'draft' %}<th>Permission Action</th>{% endif %}
+                <th>Verification Method / Reason</th>
+                {% if attendance.status == 'draft' %}<th>Manual Permission</th>{% endif %}
             </tr>
         </thead>
         <tbody>
         {% for record in records %}
         <tr>
-            <td>{{ record.register_no }}</td>
+            <td><strong>{{ record.register_no }}</strong></td>
             <td>{{ record.full_name }}</td>
             <td>
                 <span class="status {{ record.status }}">
+                    {% if record.status in ['present', 'submitted'] %}
+                        <i class="fa-solid fa-check"></i>
+                    {% elif record.status == 'present_permission' %}
+                        <i class="fa-solid fa-user-check"></i>
+                    {% elif record.status == 'absent' %}
+                        <i class="fa-solid fa-xmark"></i>
+                    {% else %}
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    {% endif %}
                     {{ record.status.replace('_',' ')|title }}
                 </span>
             </td>
             <td>
-                {{ record.method.replace('_',' ')|title }}
+                <span>{{ record.method.replace('_',' ')|title }}</span>
                 {% if record.reason %}
-                    <div class="reason">{{ record.reason }}</div>
+                    <div class="reason"><i class="fa-solid fa-comment-dots"></i> {{ record.reason }}</div>
                 {% endif %}
             </td>
             {% if attendance.status == 'draft' %}
             <td>
                 <form class="permission" method="post"
                       action="{{ url_for('mark_permission', session_id=attendance.id, student_id=record.student_id) }}">
-                    <input name="reason" placeholder="Permission reason" required>
+                    <input name="reason" placeholder="e.g. On-Duty / Medical" required>
                     <button class="btn warning small" type="submit">
-                        Permission Present
+                        <i class="fa-solid fa-check"></i> Approve Permission
                     </button>
                 </form>
             </td>
@@ -112,23 +194,252 @@
 <div class="final-actions">
     <form method="post"
           action="{{ url_for('submit_attendance', session_id=attendance.id) }}"
-          onsubmit="return confirm('Submit attendance? Pending students will become Absent.');">
-        <button class="btn success" type="submit">Submit Attendance</button>
+          onsubmit="return confirm('Submit attendance for this class? Any pending students will automatically be marked Absent.');">
+        <button class="btn success" type="submit">
+            <i class="fa-solid fa-circle-check"></i> Submit Final Attendance
+        </button>
     </form>
 
     <form class="cancel" method="post"
           action="{{ url_for('cancel_attendance', session_id=attendance.id) }}">
-        <input name="reason" placeholder="Cancellation reason" required>
-        <button class="btn danger" type="submit">Cancel Class</button>
+        <input name="reason" placeholder="Reason for cancelling class" required>
+        <button class="btn danger" type="submit">
+            <i class="fa-solid fa-ban"></i> Cancel Class
+        </button>
     </form>
 </div>
 {% elif attendance.status == 'cancelled' %}
 <div class="notice danger-note">
-    Cancelled: {{ attendance.cancel_reason }}. This class is not counted.
+    <i class="fa-solid fa-ban"></i>
+    <strong>Class Session Cancelled:</strong> {{ attendance.cancel_reason }}. This session is omitted from student attendance calculations.
 </div>
 {% else %}
 <div class="notice success-note">
-    Attendance is submitted and now counts in percentage.
+    <i class="fa-solid fa-circle-check"></i>
+    <strong>Attendance Finalized:</strong> Attendance is submitted and registered into university percentage analytics.
 </div>
+{% endif %}
+
+{% if attendance.status == 'draft' %}
+<script>
+const verificationSessionId = Number("{{ attendance.id }}");
+let verificationStream = null;
+let verificationRunning = false;
+let verificationDeadline = 0;
+let verificationTimer = null;
+const recognizedNames = new Set();
+
+const verificationPanel = document.getElementById("verificationCameraPanel");
+const verificationVideo = document.getElementById("verificationVideo");
+const verificationCanvas = document.getElementById("verificationCanvas");
+const verificationCameraSelect = document.getElementById("verificationCameraSelect");
+const verificationStatus = document.getElementById("verificationStatus");
+const startVerificationButton = document.getElementById("startVerificationButton");
+const stopVerificationButton = document.getElementById("stopVerificationButton");
+
+function wait(milliseconds) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function openVerificationCamera() {
+    verificationPanel.hidden = false;
+    verificationPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    await startVerificationCamera();
+}
+
+function stopVerificationStream() {
+    if (verificationStream) {
+        verificationStream.getTracks().forEach(track => track.stop());
+        verificationStream = null;
+    }
+    verificationVideo.srcObject = null;
+}
+
+async function startVerificationCamera(deviceId = "") {
+    stopVerificationStream();
+
+    const videoConstraints = deviceId
+        ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
+        : { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } };
+
+    try {
+        verificationStream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false
+        });
+
+        verificationVideo.srcObject = verificationStream;
+        await verificationVideo.play();
+        await loadVerificationCameras();
+
+        verificationStatus.innerHTML =
+            '<i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Camera feed active. Press <strong>Start Continuous Verification</strong>.';
+    } catch (error) {
+        verificationStatus.innerHTML =
+            `<i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i> Camera could not start: ${error.message}`;
+    }
+}
+
+async function loadVerificationCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter(device => device.kind === "videoinput");
+    const activeDeviceId = verificationStream
+        ?.getVideoTracks()[0]
+        ?.getSettings()
+        ?.deviceId || "";
+
+    verificationCameraSelect.innerHTML = "";
+
+    cameras.forEach((camera, index) => {
+        const option = document.createElement("option");
+        option.value = camera.deviceId;
+        option.textContent = camera.label || `Camera ${index + 1}`;
+        option.selected = camera.deviceId === activeDeviceId;
+        verificationCameraSelect.appendChild(option);
+    });
+}
+
+async function switchVerificationCamera() {
+    if (verificationRunning) {
+        verificationStatus.textContent =
+            "Stop verification before changing the camera.";
+        return;
+    }
+
+    await startVerificationCamera(verificationCameraSelect.value);
+}
+
+function captureVerificationFrame() {
+    const width = 640;
+    const height = 480;
+
+    verificationCanvas.width = width;
+    verificationCanvas.height = height;
+
+    const context = verificationCanvas.getContext("2d");
+    context.drawImage(verificationVideo, 0, 0, width, height);
+
+    return verificationCanvas.toDataURL("image/jpeg", 0.72);
+}
+
+async function captureVerificationBatch() {
+    const images = [];
+
+    for (let index = 0; index < 7; index += 1) {
+        images.push(captureVerificationFrame());
+        await wait(220);
+    }
+
+    return images;
+}
+
+function timeRemainingText() {
+    const remainingMilliseconds = Math.max(0, verificationDeadline - Date.now());
+    const totalSeconds = Math.ceil(remainingMilliseconds / 1000);
+    const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+    const seconds = String(totalSeconds % 60).padStart(2, "0");
+    return `${minutes}:${seconds}`;
+}
+
+async function runVerificationCycle() {
+    if (!verificationRunning) {
+        return;
+    }
+
+    if (Date.now() >= verificationDeadline) {
+        stopContinuousVerification(true);
+        return;
+    }
+
+    verificationStatus.innerHTML =
+        `<i class="fa-solid fa-spinner fa-spin"></i> Scanning faces... Remaining time: <strong>${timeRemainingText()}</strong>`;
+
+    try {
+        const images = await captureVerificationBatch();
+
+        const response = await fetch(
+            `/teacher/session/${verificationSessionId}/recognize-faces`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ images })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            verificationStatus.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${result.message}`;
+        } else {
+            (result.recognized_students || []).forEach(student => {
+                recognizedNames.add(
+                    `${student.full_name} (${student.register_no})`
+                );
+            });
+
+            const names = Array.from(recognizedNames);
+
+            verificationStatus.innerHTML = names.length
+                ? `<i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Recognized (${names.length}): <strong>${names.join(", ")}</strong>. Time left: ${timeRemainingText()}`
+                : `<i class="fa-solid fa-camera"></i> ${result.message}. Time left: ${timeRemainingText()}`;
+        }
+    } catch (error) {
+        verificationStatus.innerHTML =
+            `<i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i> Verification error: ${error.message}`;
+    }
+
+    if (verificationRunning) {
+        verificationTimer = setTimeout(runVerificationCycle, 1200);
+    }
+}
+
+async function startContinuousVerification() {
+    if (!verificationStream) {
+        await startVerificationCamera();
+    }
+
+    if (!verificationStream) {
+        return;
+    }
+
+    verificationRunning = true;
+    verificationDeadline = Date.now() + (10 * 60 * 1000);
+    startVerificationButton.disabled = true;
+    stopVerificationButton.disabled = false;
+    recognizedNames.clear();
+
+    runVerificationCycle();
+}
+
+function stopContinuousVerification(refreshPage = false) {
+    verificationRunning = false;
+
+    if (verificationTimer) {
+        clearTimeout(verificationTimer);
+        verificationTimer = null;
+    }
+
+    startVerificationButton.disabled = false;
+    stopVerificationButton.disabled = true;
+    verificationStatus.innerHTML =
+        '<i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Verification stopped. All recognized student records are saved in Draft.';
+
+    if (refreshPage) {
+        stopVerificationStream();
+        window.location.reload();
+    }
+}
+
+function closeVerificationCamera() {
+    stopContinuousVerification(false);
+    stopVerificationStream();
+    verificationPanel.hidden = true;
+}
+
+window.addEventListener("beforeunload", () => {
+    verificationRunning = false;
+    stopVerificationStream();
+});
+</script>
 {% endif %}
 {% endblock %}

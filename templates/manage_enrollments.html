@@ -1,21 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Manage Enrolments{% endblock %}
+{% block title %}Manage Course Enrolments | VisionAttend{% endblock %}
+
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 7</div>
+        <div class="eyebrow"><i class="fa-solid fa-id-card-clip"></i> ADMIN · STEP 7</div>
         <h1>Course Enrolments</h1>
-        <p>Enrol one student or all students belonging to the assigned class.</p>
+        <p>Enrol individual students or perform 1-click bulk enrolment for entire class sections.</p>
     </div>
 </div>
 
 <div class="management-layout">
     <section class="panel form-panel">
-        <h2>Enrol Students</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-user-plus"></i> Enrol Students</h2>
+            </div>
+        </div>
         <form method="post" class="admin-form">
-            <label>Course Assignment</label>
+            <label><i class="fa-solid fa-layer-group"></i> Course Allocation</label>
             <select name="offering_id" required>
-                <option value="">Select course</option>
+                <option value="">Select course offering</option>
                 {% for item in offerings %}
                     <option value="{{ item.id }}">
                         {{ item.subject_code }} · {{ item.slot_name }} ·
@@ -24,9 +29,9 @@
                 {% endfor %}
             </select>
 
-            <label>One Student</label>
+            <label><i class="fa-solid fa-user-graduate"></i> Single Student (Optional)</label>
             <select name="student_id">
-                <option value="">Select student</option>
+                <option value="">Select individual student</option>
                 {% for item in students %}
                     <option value="{{ item.id }}">
                         {{ item.register_no }} — {{ item.full_name }}
@@ -35,39 +40,44 @@
             </select>
 
             <button class="button primary full" name="action" value="single">
-                Enrol Selected Student
+                <i class="fa-solid fa-user-check"></i> Enrol Selected Student
             </button>
 
             <div class="separator">OR</div>
 
             <button class="button success full" name="action" value="bulk">
-                Enrol All Students from Assigned Class
+                <i class="fa-solid fa-users"></i> Enrol Entire Assigned Class
             </button>
         </form>
     </section>
 
     <section class="panel data-panel">
-        <h2>Recent Enrolments</h2>
+        <div class="panel-heading">
+            <div>
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> Recent Enrolment Log</h2>
+                <p>Latest student course registrations recorded in the system.</p>
+            </div>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th>Register No.</th>
-                        <th>Student</th>
-                        <th>Subject</th>
+                        <th>Student Name</th>
+                        <th>Subject Code</th>
                         <th>Slot</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in recent %}
                     <tr>
-                        <td>{{ item.register_no }}</td>
+                        <td><strong>{{ item.register_no }}</strong></td>
                         <td>{{ item.full_name }}</td>
-                        <td>{{ item.subject_code }}</td>
-                        <td>{{ item.slot_name }}</td>
+                        <td><strong>{{ item.subject_code }}</strong></td>
+                        <td><span class="pill">{{ item.slot_name }}</span></td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="4">No enrolments added yet.</td></tr>
+                    <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">No student enrolments added yet.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

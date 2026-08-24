@@ -1,24 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Course Assignments{% endblock %}
+{% block title %}Course Assignments | VisionAttend{% endblock %}
 
 {% block content %}
 <div class="page-heading">
     <div>
-        <div class="eyebrow">ADMIN · STEP 6</div>
-        <h1>Course Assignments</h1>
+        <div class="eyebrow"><i class="fa-solid fa-layer-group"></i> ADMIN · STEP 6</div>
+        <h1>Course Allocations & Assignments</h1>
         <p>
-            Connect a subject with its class, slot, teacher and room.
-            The master slot timetable is applied automatically.
+            Bind subjects to classes, master slots, faculty instructors, and lab/classroom venues.
         </p>
     </div>
 </div>
 
 <section class="panel">
-    <h2>Create Course Assignment</h2>
+    <div class="panel-heading">
+        <div>
+            <h2><i class="fa-solid fa-plus"></i> Create Course Allocation</h2>
+            <p>Assign a subject offering to an instructor and student cohort.</p>
+        </div>
+    </div>
 
     <form method="post" class="admin-form form-grid">
         <div>
-            <label>Subject</label>
+            <label><i class="fa-solid fa-book"></i> Subject</label>
             <select name="subject_id" required>
                 <option value="">Select subject</option>
                 {% for item in subjects %}
@@ -30,20 +34,19 @@
         </div>
 
         <div>
-            <label>Class</label>
+            <label><i class="fa-solid fa-users-rectangle"></i> Class & Section</label>
             <select name="class_id" required>
                 <option value="">Select class</option>
                 {% for item in classes %}
                 <option value="{{ item.id }}">
-                    {{ item.department_code }} ·
-                    {{ item.year_label }} · Section {{ item.section }}
+                    {{ item.department_code }} · {{ item.year_label }} · Section {{ item.section }}
                 </option>
                 {% endfor %}
             </select>
         </div>
 
         <div>
-            <label>Slot</label>
+            <label><i class="fa-solid fa-tag"></i> University Slot</label>
             <select name="slot_id" required>
                 <option value="">Select slot</option>
                 {% for item in slots %}
@@ -53,7 +56,7 @@
         </div>
 
         <div>
-            <label>Teacher</label>
+            <label><i class="fa-solid fa-chalkboard-user"></i> Faculty Instructor</label>
             <select name="teacher_id" required>
                 <option value="">Select teacher</option>
                 {% for item in teachers %}
@@ -65,22 +68,22 @@
         </div>
 
         <div>
-            <label>Room / Lab</label>
-            <input name="room_name" placeholder="Example: CV Lab">
+            <label><i class="fa-solid fa-location-dot"></i> Room / Laboratory</label>
+            <input name="room_name" placeholder="e.g. AI Lab / Hall 301">
         </div>
 
         <div>
-            <label>Academic Year</label>
+            <label><i class="fa-solid fa-calendar"></i> Academic Year</label>
             <input name="academic_year" value="2026-2027" required>
         </div>
 
         <div>
-            <label>Semester</label>
-            <input name="semester" placeholder="Semester 5" required>
+            <label><i class="fa-solid fa-clock-rotate-left"></i> Semester</label>
+            <input name="semester" placeholder="e.g. Semester 5" required>
         </div>
 
         <button class="button primary" type="submit">
-            Create Assignment
+            <i class="fa-solid fa-circle-plus"></i> Create Assignment
         </button>
     </form>
 </section>
@@ -88,10 +91,8 @@
 <section class="panel">
     <div class="panel-heading">
         <div>
-            <h2>Current Course Assignments</h2>
-            <p>
-                Weekly timings come automatically from the assigned slot.
-            </p>
+            <h2><i class="fa-solid fa-list-check"></i> Active Course Assignments</h2>
+            <p>Weekly schedules are mapped automatically from the assigned master slot timing.</p>
         </div>
     </div>
 
@@ -103,10 +104,10 @@
                     <th>Slot</th>
                     <th>Teacher</th>
                     <th>Class</th>
-                    <th>Room</th>
-                    <th>Academic Period</th>
+                    <th>Room Venue</th>
+                    <th>Period</th>
                     <th>Students</th>
-                    <th>Weekly Rows</th>
+                    <th>Timetable Rows</th>
                 </tr>
             </thead>
 
@@ -115,10 +116,10 @@
                 <tr>
                     <td>
                         <strong>{{ item.subject_code }}</strong><br>
-                        {{ item.subject_name }}
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">{{ item.subject_name }}</span>
                     </td>
 
-                    <td>{{ item.slot_name }}</td>
+                    <td><span class="pill">{{ item.slot_name }}</span></td>
                     <td>{{ item.teacher_name }}</td>
 
                     <td>
@@ -130,32 +131,31 @@
                         <form
                             method="post"
                             class="inline-room-form"
-                            action="{{ url_for(
-                                'update_offering_room',
-                                offering_id=item.id
-                            ) }}"
+                            action="{{ url_for('update_offering_room', offering_id=item.id) }}"
                         >
                             <input
                                 name="room_name"
                                 value="{{ item.room_name or '' }}"
-                                placeholder="Room / Lab"
+                                placeholder="Room / Venue"
                             >
                             <button class="button secondary small" type="submit">
-                                Save
+                                <i class="fa-solid fa-floppy-disk"></i>
                             </button>
                         </form>
                     </td>
 
                     <td>
-                        {{ item.academic_year }} · {{ item.semester }}
+                        <span style="font-size: 0.82rem;">{{ item.academic_year }}<br>{{ item.semester }}</span>
                     </td>
 
-                    <td>{{ item.student_count }}</td>
-                    <td>{{ item.timetable_count }}</td>
+                    <td><span class="pill">{{ item.student_count }} students</span></td>
+                    <td><span class="pill">{{ item.timetable_count }} rows</span></td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8">No course assignments created yet.</td>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                        No course assignments created yet.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
